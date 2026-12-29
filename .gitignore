@@ -1,0 +1,55 @@
+# ============================================================
+# DopaSteam 上传 GitHub 忽略清单
+# 含隐私 / 不宜公开的文件一律不入库；各分组都有注释，可按需调整
+# ============================================================
+
+# ---------- 隐私与敏感文件（务必保持忽略） ----------
+# 本地开发配置：包含真实数据库密码（仓库里提供 application-dev.example.yml 模板）
+src/main/resources/application-dev.yml
+# 安全测试与整改报告：包含系统安全措施与已知弱点分析，公开部署后不宜公开
+SECURITY_REPORT.md
+# 安全测试原始数据（内部测试账号名、测试路径、服务器信息）
+security-baseline.json
+security-after.json
+
+# ---------- 后端 Java / Maven ----------
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.properties
+!.mvn/wrapper/mvnw.cmd
+!.mvn/wrapper/mvnw
+
+# ---------- 前端 Node / Vite（Frontend/） ----------
+node_modules/
+dist/
+.vite/
+*.log
+
+# ---------- Steam 游戏图片资产 ----------
+# 版权归 Valve 及各发行商，体积大（数百 MB~数 GB），且不宜公开分发；
+# 部署到腾讯云时单独上传该目录到服务器（如 /opt/dopasteam/asset）
+asset/
+
+# ---------- IDE / 编辑器 ----------
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# ---------- 环境变量 / 本地配置 ----------
+# 以后如需放数据库密码等敏感配置，一律用 .env 文件并保持忽略
+.env
+.env.*
+*.local
+
+# ---------- 运行日志 / 临时文件 ----------
+*.log
+logs/
+nohup.out
+*.tmp
+
+# ---------- 操作系统杂物 ----------
+.DS_Store
+Thumbs.db
+desktop.ini

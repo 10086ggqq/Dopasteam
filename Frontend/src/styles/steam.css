@@ -1,0 +1,197 @@
+/* =====================================================================
+   DopaSteam 全局样式 —— 复刻 Steam 商店（v7）视觉
+   颜色、字号、间距均来自 Steam 真实页面样式（仅供学习，请勿商用）
+   ===================================================================== */
+
+/* Motiva Sans 是 Steam 官方字体，这里直接从 Steam 的 CDN 加载，未复制字体文件 */
+@font-face { font-family: 'Motiva Sans'; font-weight: normal; font-style: normal; font-display: swap;
+  src: url('https://store.fastly.steamstatic.com/public/shared/fonts/MotivaSans-Regular.ttf?v=4.015') format('truetype'); }
+@font-face { font-family: 'Motiva Sans'; font-weight: 300; font-style: normal; font-display: swap;
+  src: url('https://store.fastly.steamstatic.com/public/shared/fonts/MotivaSans-Light.ttf?v=4.015') format('truetype'); }
+@font-face { font-family: 'Motiva Sans'; font-weight: 500; font-style: normal; font-display: swap;
+  src: url('https://store.fastly.steamstatic.com/public/shared/fonts/MotivaSans-Medium.ttf?v=4.015') format('truetype'); }
+@font-face { font-family: 'Motiva Sans'; font-weight: bold; font-style: normal; font-display: swap;
+  src: url('https://store.fastly.steamstatic.com/public/shared/fonts/MotivaSans-Bold.ttf?v=4.015') format('truetype'); }
+@font-face { font-family: 'Motiva Sans'; font-weight: 900; font-style: normal; font-display: swap;
+  src: url('https://store.fastly.steamstatic.com/public/shared/fonts/MotivaSans-Black.ttf?v=4.015') format('truetype'); }
+
+:root {
+  --page-width: 1200px;
+  --header-bg: #171d25;
+  --store-bg: #1b2838;
+  --store-dark: #2a475e;
+  --store-grey: #4e697d;
+  --store-light: #7c8ea3;
+  --store-lighter: #a7bacc;
+  --store-lightest: #ccd8e3;
+  --text: #c6d4df;
+  --text-body: #acb2b8;
+  --text-dim: #8f98a0;
+  --text-label: #798a95;
+  --text-grey: #8b929a;
+  --link: #67c1f5;
+  --link-bright: #66c0f4;
+  --accent: #1a9fff;
+  --green-discount: #a1cd44;
+  --green-btn: #5c7e10;
+  --green-btn-hover: #6c9018;
+  --panel: rgba(0, 0, 0, 0.3);
+  --system-dark: #3d4450;
+  --system-darker: #23262e;
+  --font: 'Motiva Sans', 'Noto Sans SC', 'Twemoji', 'Microsoft YaHei', 'PingFang SC', Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; min-height: 100%; }
+body {
+  background: var(--store-bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 12px;
+  line-height: normal;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+img { border: 0; display: block; }
+input, button, select, textarea { font-family: var(--font); }
+h1, h2, h3, h4, h5 { margin: 0; font-weight: normal; }
+p { margin: 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+
+a { color: var(--link); text-decoration: none; cursor: pointer; }
+a:hover { color: #fff; }
+.text-white { color: #fff; }
+.text-muted { color: var(--text-dim); }
+
+.page_content { width: var(--page-width); max-width: 100%; margin: 0 auto; }
+
+/* ----------------------------- 按钮（来自 Steam buttons.css） ----------------------------- */
+.btn { border-radius: 2px; border: none; padding: 1px; display: inline-block; cursor: pointer;
+  text-decoration: none !important; font-family: var(--font); text-align: center; background: none; color: inherit; }
+.btn > span { border-radius: 2px; display: block; white-space: nowrap; }
+.btn_medium > span { padding: 0 15px; font-size: 15px; line-height: 30px; }
+.btn_medium_tall > span { padding: 0 15px; font-size: 15px; line-height: 36px; }
+.btn_large > span { padding: 0 15px; font-size: 16px; line-height: 40px; }
+.btn_small > span { padding: 0 15px; font-size: 12px; line-height: 20px; }
+.btn_small_tall > span { padding: 0 15px; font-size: 12px; line-height: 24px; }
+.btn_tiny > span { padding: 0 7px; font-size: 11px; line-height: 17px; }
+
+.btn_green_steamui { color: #d2efa9 !important; text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.3); background: transparent; }
+.btn_green_steamui > span { background: linear-gradient(to right, #75b022 5%, #588a1b 95%); border-radius: 1px; }
+.btn_green_steamui:hover { color: #fff !important; }
+.btn_green_steamui:hover > span { background: linear-gradient(to right, #8ed629 5%, #6aa621 95%); }
+
+.btn_green_white_innerfade { color: #d2efa9 !important; background: linear-gradient(to bottom, #a4d007 5%, #536904 95%); }
+.btn_green_white_innerfade > span { background: linear-gradient(to bottom, #799905 5%, #536904 95%); color: #fff; }
+.btn_green_white_innerfade:hover { color: #fff !important; background: linear-gradient(to bottom, #b6d908 5%, #80a006 95%); }
+.btn_green_white_innerfade:hover > span { background: linear-gradient(to bottom, #a1bf07 5%, #80a006 95%); }
+
+.btnv6_blue_hoverfade { color: #67c1f5 !important; background: rgba(103, 193, 245, 0.2); }
+.btnv6_blue_hoverfade:hover { color: #fff !important; background: linear-gradient(-60deg, #417a9b 5%, #67c1f5 95%); }
+
+.btnv6_white_transparent { color: #fff !important; background: transparent; }
+.btnv6_white_transparent > span { border: 1px solid rgba(255, 255, 255, 0.4); color: #fff; font-weight: 500; }
+.btnv6_white_transparent:hover > span { border-color: #fff; }
+
+.btnv6_grey_black { color: #66c0f4 !important; background: #212c3d; }
+.btnv6_grey_black:hover { color: #fff !important; background: #66c0f4; }
+
+.btnv6_lightblue_blue { color: #2b5066 !important; background: linear-gradient(to bottom, rgba(193, 228, 249, 1) 5%, rgba(148, 183, 202, 1) 95%); }
+.btnv6_lightblue_blue > span { text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.1); }
+.btnv6_lightblue_blue:hover { color: #fff !important; background: linear-gradient(to bottom, rgba(102, 192, 244, 1) 5%, rgba(47, 137, 188, 1) 95%); }
+
+.btn_disabled, .btn:disabled { opacity: 0.45; cursor: default; pointer-events: none; }
+
+/* ----------------------------- 折扣 / 价格块 ----------------------------- */
+.discount_block { display: inline-flex; align-items: stretch; height: 27px; justify-content: flex-end; font-size: 12px; }
+.discount_pct { background: var(--green-discount); color: #000; font-weight: 700; font-size: 14px; padding: 0 3px;
+  display: flex; align-items: center; line-height: 15px; }
+.discount_prices { background: #000; padding: 8px; display: flex; align-items: center; justify-content: flex-end; gap: 4px; }
+.discount_original_price { color: #8b929a; font-size: 11px; text-decoration: line-through; line-height: 12px; }
+.discount_final_price { color: #fff; font-size: 14px; line-height: 12px; }
+.discount_block.no_discount .discount_prices { padding: 6px 8px; }
+
+/* 详情页购买区里的大号折扣块 */
+.game_purchase_discount { height: 32px; }
+.game_purchase_discount .discount_pct { background: #4c6b22; color: #beee11; font-size: 18px; font-weight: 500; padding: 0 6px; line-height: 32px; }
+.game_purchase_discount .discount_prices { padding: 4px 8px; }
+.game_purchase_discount .discount_original_price { position: absolute; top: 2px; right: 8px; }
+.game_purchase_discount .discount_final_price { font-size: 14px; }
+.game_purchase_discount { position: relative; }
+.game_purchase_discount .discount_prices { position: relative; min-height: 32px; }
+.discount_block.no_discount.game_purchase_discount .discount_prices { padding: 8px; }
+
+/* ----------------------------- 标签 ----------------------------- */
+.app_tag { background: rgba(103, 193, 245, 0.2); color: #67c1f5; font-size: 11px; line-height: 19px; padding: 0 7px;
+  border-radius: 2px; display: inline-block; margin: 0 3px 3px 0; float: left; white-space: nowrap; }
+.app_tag:hover { color: #fff; }
+
+/* ----------------------------- 表单 ----------------------------- */
+.gray_bevel input, input.gray_bevel, textarea.gray_bevel { border: none; outline: none; background-color: rgba(0, 0, 0, 0.2);
+  border: 1px solid #000; box-shadow: 1px 1px 0 0 rgba(91, 132, 181, 0.2); font-size: 13px; color: #bfbfbf; }
+input.gray_bevel { height: 20px; }
+
+/* ----------------------------- 通用 ----------------------------- */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ----------------------------- 头部弹出菜单（Steam 的 popup_body，桌面 / 手机头部与账户菜单共用） ----------------------------- */
+.popup { position: absolute; top: 100%; z-index: 200; background: #3d4450; border: 1px solid #3d4450; box-shadow: 0 0 12px #000;
+  padding: 6px 0; min-width: 220px; margin-top: 4px; }
+.popup-menu-item { display: block; padding: 5px 14px; font-size: 13px; color: #dcdedf; white-space: nowrap; text-align: left; line-height: 18px; }
+.popup-menu-item:hover, .popup-menu-item.active { background: #dcdedf; color: #171d25; }
+.popup-menu-item.active { font-weight: 500; }
+.popup-menu-item .account_name { color: #4cb4ff; }
+.popup-menu-item:hover .account_name { color: #171d25; }
+/* 语言列表：当前语言用 ✓ 标记并加粗，悬停才是白底 */
+.popup-menu-item.lang-item.active { background: none; color: #fff; font-weight: 500; }
+.popup-menu-item.lang-item.active::before { content: '✓'; display: inline-block; width: 18px; margin-left: -18px; }
+.popup-menu-item.lang-item { padding-left: 32px; }
+/* 账户菜单：条目更大，带“‹ 返回” */
+.account-popup .popup-menu-item { padding: 12px 18px; font-size: 14px; line-height: 17px; }
+.account-popup .popup-menu-item.back { padding: 8px 18px; font-size: 12px; color: #9e9995; border-bottom: 1px solid rgba(255,255,255,.12); margin-bottom: 6px; }
+.account-popup .popup-menu-item.back:hover { color: #171d25; }
+
+/* ----------------------------- 移动端基础 ----------------------------- */
+html { -webkit-text-size-adjust: 100%; }
+/* 手机上避免个别元素撑出横向滚动条；clip 不会产生滚动容器，不影响 position: sticky */
+body { overflow-x: clip; }
+@media (max-width: 900px) {
+  a, button, input, select, label { -webkit-tap-highlight-color: transparent; }
+  button, a, select, summary { touch-action: manipulation; }
+}
+
+/* ----------------------------- 全局滚动条（参照 Steam：半透明细圆角滑块，无轨道底色与箭头按钮） ----------------------------- */
+/* 注意：Chrome 121+ 若设置了 scrollbar-width: thin 会忽略 ::-webkit-scrollbar，宽度变成默认约 10px，
+   所以只在不支持 ::-webkit-scrollbar 的浏览器（如 Firefox）使用 scrollbar-width */
+@supports not selector(::-webkit-scrollbar) {
+  * { scrollbar-width: thin; scrollbar-color: rgba(190, 200, 212, 0.32) transparent; }
+}
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-track-piece { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(190, 200, 212, 0.32); border-radius: 4px; border: 0; }
+::-webkit-scrollbar-thumb:hover { background: rgba(190, 200, 212, 0.5); }
+::-webkit-scrollbar-thumb:active { background: rgba(102, 192, 244, 0.6); }
+::-webkit-scrollbar-button,
+::-webkit-scrollbar-button:start,
+::-webkit-scrollbar-button:end,
+::-webkit-scrollbar-button:decrement,
+::-webkit-scrollbar-button:increment,
+::-webkit-scrollbar-button:double-button,
+::-webkit-scrollbar-button:single-button { display: none !important; width: 0 !important; height: 0 !important; }
+::-webkit-scrollbar-corner { background: transparent; }
+::-webkit-resizer { display: none; }
+
+/* ----------------------------- 横向滑动容器（手机轮播 / 货架等） ----------------------------- */
+/* 显式 overflow-y: hidden：否则只写 overflow-x: auto 会让浏览器把 overflow-y 也算成 auto，冒出内部垂直滚动条。
+   不使用 scroll-snap 强制吸附：最后几张卡片没有足够后方空间对齐吸附点时会被弹回，造成“卡死在某点滑不过去”。 */
+.h-scroll { overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain;
+  scroll-snap-type: none !important;
+  scrollbar-width: none; -ms-overflow-style: none; -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y; }
+.h-scroll::-webkit-scrollbar { display: none; width: 0; height: 0; }
+.h-scroll img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; pointer-events: auto; }
+.h-scroll a, .h-scroll button { -webkit-user-drag: none; }
+.h-scroll.h-dragging { scroll-snap-type: none !important; cursor: grabbing !important; user-select: none; }
+@media (hover: hover) and (pointer: fine) {
+  .h-scroll { cursor: grab; }
+}

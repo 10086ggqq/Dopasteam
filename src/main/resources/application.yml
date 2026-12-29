@@ -1,0 +1,54 @@
+# 公共配置：所有环境（dev / prod）共享，避免切换 profile 时遗漏 Sa-Token 等关键配置
+spring:
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      database: ${REDIS_DATABASE:1}
+      password: ${REDIS_PASSWORD:}
+      timeout: 10s
+      lettuce:
+        pool:
+          max-active: 200
+          max-wait: -1ms
+          max-idle: 10
+          min-idle: 0
+
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+
+server:
+  servlet:
+    context-path: /api
+
+# 项目自定义配置
+app:
+  # 是否信任反向代理传来的 X-Forwarded-For / X-Real-IP（默认 false，直连时防止伪造；Nginx 反代时在 prod 中开启）
+  trust-proxy: false
+  # CORS 允许的跨域来源（默认仅本地开发前端；生产推荐 Nginx 同源反代）
+  cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+  # 管理员用户名白名单（逗号分隔），只有名单内的账号具备后台用户管理权限，默认无管理员
+  admin-usernames: ${APP_ADMIN_USERNAMES:}
+
+############## Sa-Token 配置 (文档: https://sa-token.com) ##############
+sa-token:
+  # token 名称（同时也是请求头名称）
+  token-name: Authorization
+  # 安全整改：只从请求头读取 token，禁用 Cookie 传递登录态，彻底避免 CSRF 借用 Cookie 鉴权
+  is-read-cookie: false
+  # token 有效期（单位：秒）
+  timeout: 2592000
+  # token 最低活跃频率（单位：秒），-1 代表不限制
+  active-timeout: -1
+  # 是否允许同一账号多地同时登录
+  is-concurrent: true
+  # 多人登录时是否共用一个 token
+  is-share: false
+  # token 风格
+  token-style: uuid
+  # 是否输出操作日志
+  is-log: true
