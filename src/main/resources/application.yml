@@ -24,6 +24,11 @@ mybatis-plus:
 server:
   servlet:
     context-path: /api
+  # 开启 Gzip 压缩：首页/搜索 JSON 体积可缩小 70% 以上，减轻小带宽服务器的网络压力
+  compression:
+    enabled: true
+    mime-types: application/json,text/html,text/css,application/javascript,image/svg+xml
+    min-response-size: 2KB
 
 # 项目自定义配置
 app:
@@ -50,5 +55,5 @@ sa-token:
   is-share: false
   # token 风格
   token-style: uuid
-  # 是否输出操作日志
-  is-log: true
+  # 是否输出操作日志（关闭可减少高并发下的磁盘 IO 与控制台开销）
+  is-log: false

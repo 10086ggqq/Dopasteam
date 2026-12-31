@@ -29,9 +29,7 @@ public class SaTokenConfig implements WebMvcConfigurer {
 
                 // 认证函数: 每次请求执行
                 .setAuth(obj -> {
-                    System.out.println("---------- 进入Sa-Token全局认证 -----------");
-
-                    // 登录认证 -- 拦截所有路由，并排除以下路由用于开放访问：
+                    // 登录认证 -- 拦截所有路由，并排除以下路由用于开放访问（不逐请求 System.out 打印，减少小服务器 CPU 与日志 IO）
                     //   /user/doLogin /user/register /user/me  登录、注册、获取当前登录状态
                     //   /asset/**                              游戏图片静态资源
                     //   /game/**                               游戏浏览（游客也可逛商店）

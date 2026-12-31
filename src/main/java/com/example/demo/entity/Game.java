@@ -2,6 +2,7 @@ package com.example.demo.entity;
 
 import com.baomidou.mybatisplus.annotation.*;
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -12,6 +13,7 @@ import java.time.LocalDateTime;
  */
 @Data
 @TableName("`game`")
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class Game {
     // 直接使用 Steam 的 appid 作为主键，便于与真实 Steam 地址对应（/app/730）
     @TableId(value = "id", type = IdType.INPUT)

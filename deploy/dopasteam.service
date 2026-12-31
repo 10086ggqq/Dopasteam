@@ -1,0 +1,23 @@
+[Unit]
+Description=DopaSteam Spring Boot Backend (low-memory tuned)
+After=network.target mysql.service redis.service
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/opt/dopasteam
+EnvironmentFile=/opt/dopasteam/dopasteam.env
+# 针对 2 GiB 小内存：限制堆 384MB、SerialGC、元空间 128MB、代码缓存 48MB、直接内存 32MB
+ExecStart=/usr/bin/java -Xms128m -Xmx384m -XX:+UseSerialGC -XX:MaxMetaspaceSize=128m -XX:ReservedCodeCacheSize=48m -XX:MaxDirectMemorySize=32m -XX:+ExitOnOutOfMemoryError -jar /opt/dopasteam/demo.jar
+SuccessExitStatus=143
+Restart=on-failure
+RestartSec=5
+# 限制服务最多重启频率，防止内存不足时疯狂重启
+StartLimitIntervalSec=60
+StartLimitBurst=3
+# 日志由 journald 接管并限制总量
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

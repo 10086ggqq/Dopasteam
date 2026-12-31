@@ -30,10 +30,23 @@ public class GameServiceImpl extends ServiceImpl<GameMapper, Game> implements Ga
     @Resource
     private OrderItemMapper orderItemMapper;
 
+    // 列表查询只返回列表/卡片所需字段，不查 about 长简介与 screenshots 长串，降低 DB IO 与网络传输（小内存服务器优化）
+    private void selectListColumns(LambdaQueryWrapper<Game> w) {
+        w.select(Game::getId, Game::getName, Game::getShortDesc, Game::getPrice, Game::getOriginalPrice,
+                Game::getDiscount, Game::getIsFree, Game::getReleaseDate, Game::getReleaseTs,
+                Game::getGenres, Game::getTags, Game::getPlatforms, Game::getReviewDesc,
+                Game::getReviewTotal, Game::getFeatured);
+    }
+
+    private volatile Map<String, Object> homeCache = null;
+    private volatile long homeCacheAt = 0L;
+    private static final long HOME_CACHE_TTL_MS = 30_000L;
+
     @Override
     public IPage<Game> findPage(Integer pageNum, Integer pageSize, String keyword, String genre, String tag,
                                 String sort, Integer discountOnly, Integer freeOnly) {
         LambdaQueryWrapper<Game> queryWrapper = new LambdaQueryWrapper<>();
+        selectListColumns(queryWrapper);
         // 分页参数边界保护：防止超大 pageSize 全表拉取导致资源耗尽
         int pn = pageNum == null ? 1 : Math.max(1, pageNum);
         int ps = pageSize == null ? 20 : Math.min(100, Math.max(1, pageSize));
@@ -75,31 +88,35 @@ public class GameServiceImpl extends ServiceImpl<GameMapper, Game> implements Ga
 
     @Override
     public Map<String, Object> home() {
+        // 首页聚合数据 30 秒本地缓存，避免高并发时重复查 11 次数据库（2 核小机器减轻 DB 压力）
+        if (homeCache != null && System.currentTimeMillis() - homeCacheAt < HOME_CACHE_TTL_MS) {
+            return homeCache;
+        }
+        Map<String, Object> m = buildHome();
+        homeCache = m;
+        homeCacheAt = System.currentTimeMillis();
+        return m;
+    }
+
+    private Map<String, Object> buildHome() {
         Map<String, Object> m = new HashMap<>();
         // 轮播精选
-        m.put("featured", list(new LambdaQueryWrapper<Game>()
-                .eq(Game::getFeatured, 1).orderByDesc(Game::getSortOrder).last("limit 10")));
+        m.put("featured", list(listWrapper().eq(Game::getFeatured, 1).orderByDesc(Game::getSortOrder).last("limit 10")));
         // 为您推荐的特惠
-        m.put("specials", list(new LambdaQueryWrapper<Game>()
-                .gt(Game::getDiscount, 0).orderByDesc(Game::getReviewTotal).last("limit 12")));
+        m.put("specials", list(listWrapper().gt(Game::getDiscount, 0).orderByDesc(Game::getReviewTotal).last("limit 12")));
         // 5 折或更低（多放一些供横向滑动浏览）
-        m.put("deepDiscount", list(new LambdaQueryWrapper<Game>()
-                .ge(Game::getDiscount, 50).orderByDesc(Game::getDiscount).last("limit 18")));
+        m.put("deepDiscount", list(listWrapper().ge(Game::getDiscount, 50).orderByDesc(Game::getDiscount).last("limit 18")));
         // 热门新品（按发行日期倒序）
-        m.put("newTrending", list(new LambdaQueryWrapper<Game>()
-                .eq(Game::getComingSoon, 0).orderByDesc(Game::getReleaseTs).last("limit 10")));
+        m.put("newTrending", list(listWrapper().eq(Game::getComingSoon, 0).orderByDesc(Game::getReleaseTs).last("limit 10")));
         // 热销商品（按评测数倒序，模拟销量）
-        m.put("topSellers", list(new LambdaQueryWrapper<Game>()
-                .orderByDesc(Game::getReviewTotal).last("limit 10")));
+        m.put("topSellers", list(listWrapper().orderByDesc(Game::getReviewTotal).last("limit 10")));
         // 人气蹿升的免费游戏
-        m.put("freeGames", list(new LambdaQueryWrapper<Game>()
-                .eq(Game::getIsFree, 1).orderByDesc(Game::getReviewTotal).last("limit 10")));
+        m.put("freeGames", list(listWrapper().eq(Game::getIsFree, 1).orderByDesc(Game::getReviewTotal).last("limit 10")));
         // 热门即将推出
-        m.put("comingSoon", list(new LambdaQueryWrapper<Game>()
-                .eq(Game::getComingSoon, 1).orderByAsc(Game::getReleaseTs).last("limit 10")));
+        m.put("comingSoon", list(listWrapper().eq(Game::getComingSoon, 1).orderByAsc(Game::getReleaseTs).last("limit 10")));
         // 按类型精选区块
         m.put("rpg", byGenre(4, "角色扮演"));
-        m.put("strategy", list(new LambdaQueryWrapper<Game>()
+        m.put("strategy", list(listWrapper()
                 .and(x -> x.apply("FIND_IN_SET({0}, genres)", "策略").or().apply("FIND_IN_SET({0}, genres)", "模拟"))
                 .orderByDesc(Game::getReviewTotal).last("limit 4")));
         m.put("action", byGenre(4, "动作"));
@@ -107,8 +124,14 @@ public class GameServiceImpl extends ServiceImpl<GameMapper, Game> implements Ga
         return m;
     }
 
+    private LambdaQueryWrapper<Game> listWrapper() {
+        LambdaQueryWrapper<Game> w = new LambdaQueryWrapper<>();
+        selectListColumns(w);
+        return w;
+    }
+
     private List<Game> byGenre(int limit, String genre) {
-        return list(new LambdaQueryWrapper<Game>()
+        return list(listWrapper()
                 .apply("FIND_IN_SET({0}, genres)", genre)
                 .orderByDesc(Game::getReviewTotal).last("limit " + limit));
     }
