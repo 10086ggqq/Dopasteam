@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.spring.service.impl.ServiceImpl;
 import com.example.demo.entity.*;
 import com.example.demo.mapper.OrderItemMapper;
 import com.example.demo.mapper.OrderMapper;
+import com.example.demo.mapper.UserMapper;
 import com.example.demo.service.CartService;
 import com.example.demo.service.OrderService;
 import jakarta.annotation.Resource;
@@ -27,6 +28,8 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     private OrderItemMapper orderItemMapper;
     @Resource
     private CartService cartService;
+    @Resource
+    private UserMapper userMapper;
 
     @Override
     @Transactional
@@ -82,14 +85,20 @@ public class OrderServiceImpl extends ServiceImpl<OrderMapper, Order> implements
     @Transactional
     public Order pay(Long orderId, String payMethod) {
         long uid = StpUtil.getLoginIdAsLong();
-        // 支付方式白名单校验，防止超长或非法参数直接写入数据库
-        Set<String> allowedMethods = Set.of("wechat", "alipay", "unionpay", "card");
+        // 支付方式白名单校验（新增 balance：使用钱包余额支付，余额来自接收的礼物卡）
+        Set<String> allowedMethods = Set.of("wechat", "alipay", "unionpay", "card", "balance");
         if (payMethod == null || !allowedMethods.contains(payMethod)) {
             throw new RuntimeException("不支持的支付方式");
         }
         Order order = getMy(orderId);
         if (order.getStatus() == 1) {
             throw new RuntimeException("该订单已支付，请勿重复支付");
+        }
+        if ("balance".equals(payMethod)) {
+            // 先原子扣减余额（余额不足返回 0 直接抛错回滚），再走订单状态流转；任一步失败整事务回滚
+            if (userMapper.decreaseBalance(uid, order.getTotalAmount()) != 1) {
+                throw new RuntimeException("钱包余额不足，请接收礼物卡或使用其他支付方式");
+            }
         }
         // 使用带状态条件的原子更新防止并发重复支付（乐观并发控制）
         boolean updated = update(new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Order>()

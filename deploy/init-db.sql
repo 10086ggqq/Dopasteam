@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS `user` (
   `name` VARCHAR(30) NULL,
   `age` INT NULL,
   `email` VARCHAR(50) NULL,
+  `balance` DECIMAL(10, 2) NOT NULL DEFAULT 0.00 COMMENT '钱包余额（元）',
   `register_ip` VARCHAR(64) NULL,
   `register_device` VARCHAR(64) NULL,
   `create_time` DATETIME NULL,
@@ -71,6 +72,7 @@ CREATE TABLE IF NOT EXISTS `wishlist`
     `id`          BIGINT NOT NULL AUTO_INCREMENT,
     `user_id`     BIGINT NOT NULL,
     `game_id`     INT    NOT NULL,
+    `sort_order`  INT    NOT NULL DEFAULT 0 COMMENT '用户自定义排名，越小越靠前',
     `create_time` DATETIME NULL,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uk_user_game` (`user_id`, `game_id`)
@@ -107,6 +109,30 @@ CREATE TABLE IF NOT EXISTS `order_item`
     KEY `idx_order` (`order_id`),
     KEY `idx_user_game` (`user_id`, `game_id`)
 ) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='订单明细';
+
+-- 数字礼物卡（购买 → 支付后立即交付给接收人 → 接收后金额入接收人钱包；被拒/30天未领取则退回购买人钱包）
+CREATE TABLE IF NOT EXISTS `gift_card`
+(
+    `id`            BIGINT        NOT NULL AUTO_INCREMENT,
+    `card_no`       VARCHAR(32)   NOT NULL COMMENT '礼物卡编号',
+    `buyer_id`      BIGINT        NOT NULL COMMENT '购买人用户ID',
+    `buyer_name`    VARCHAR(50)   NULL COMMENT '购买人昵称快照（署名）',
+    `recipient_id`  BIGINT        NULL COMMENT '接收人用户ID',
+    `recipient_name` VARCHAR(50)  NULL COMMENT '接收人昵称快照',
+    `amount`        DECIMAL(10, 2) NOT NULL COMMENT '礼物卡面额（元）',
+    `message`       VARCHAR(300)  NULL COMMENT '祝福语',
+    `status`        TINYINT       NOT NULL DEFAULT 0 COMMENT '0-待支付 1-待接收 2-已接收 3-已退回/已拒绝',
+    `pay_method`    VARCHAR(20)   NULL COMMENT '支付方式：alipay / wechat / unionpay / card（不支持钱包余额购买）',
+    `pay_time`      DATETIME      NULL,
+    `accept_time`   DATETIME      NULL,
+    `expire_time`   DATETIME      NULL COMMENT '接收截止时间（支付后30天）',
+    `create_time`   DATETIME      NULL,
+    `update_time`   DATETIME      NULL,
+    PRIMARY KEY (`id`),
+    UNIQUE KEY `uk_card_no` (`card_no`),
+    KEY `idx_buyer` (`buyer_id`, `status`),
+    KEY `idx_recipient` (`recipient_id`, `status`)
+) ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COMMENT ='数字礼物卡（购买并赠送）';
 
 
 DROP TRIGGER IF EXISTS `trg_user_max200_insert`;

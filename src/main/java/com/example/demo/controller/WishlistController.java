@@ -15,8 +15,18 @@ public class WishlistController {
     private WishlistService wishlistService;
 
     @GetMapping
-    public Result list() {
-        return Result.success(wishlistService.listMy());
+    public Result list(@RequestParam(defaultValue = "") String keyword,
+                       @RequestParam(defaultValue = "rank") String sort) {
+        return Result.success(wishlistService.listMy(keyword, sort));
+    }
+
+    /**
+     * 拖拽重排自定义排名：body {"gameIds":[...按新顺序...]}
+     */
+    @PutMapping("/rank")
+    public Result rank(@RequestBody java.util.Map<String, java.util.List<Long>> body) {
+        wishlistService.reorder(body == null ? null : body.get("gameIds"));
+        return Result.success();
     }
 
     @GetMapping("/count")

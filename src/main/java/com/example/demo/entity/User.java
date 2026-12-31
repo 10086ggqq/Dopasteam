@@ -6,6 +6,7 @@ import com.fasterxml.jackson.annotation.JsonIgnore;
 import lombok.Data;
 import lombok.ToString;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Data
@@ -16,7 +17,7 @@ public class User {
         private Long id;
         // 登录账号
         private String username;
-        // 密码（BCrypt 加密），不返回给前端
+        // 密码（BCrypt 加密），不返回给前端，也不打印到日志/toString
         @JsonIgnore
         @ToString.Exclude
         private String password;
@@ -25,11 +26,13 @@ public class User {
         private Integer age;
         @ToString.Exclude
         private String email;
-        // 注册时的客户端 IP（仅后端限流使用，不返回给前端）
+        // 钱包余额（元）：接收数字礼物卡后入账，可用于购买游戏
+        private BigDecimal balance = BigDecimal.ZERO;
+        // 注册时的客户端 IP（仅后端限流使用，不返回给前端，不打印到日志）
         @JsonIgnore
         @ToString.Exclude
         private String registerIp;
-        // 注册时的设备指纹哈希（仅后端限流使用，不返回给前端）
+        // 注册时的设备指纹哈希（仅后端限流使用，不返回给前端，不打印到日志）
         @JsonIgnore
         @ToString.Exclude
         private String registerDevice;

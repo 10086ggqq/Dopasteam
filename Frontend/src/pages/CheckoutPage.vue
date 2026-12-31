@@ -60,6 +60,7 @@
                 <span>我同意<a href="javascript:void(0)">《Steam 订户协议》</a>中的条款（最后更新于2024 年 9 月 26 日。）</span>
               </label>
               <div v-if="agreeError" class="agree-error">请先勾选同意《Steam 订户协议》中的条款。</div>
+              <div v-if="payError" class="agree-error">{{ payError }}</div>
 
               <div class="notice">{{ currentPay.notice }}</div>
               <div class="co-actions">
@@ -111,11 +112,12 @@ const step = ref(1)
 const payMethod = ref('wechat')
 const agreed = ref(false)
 const agreeError = ref(false)
+const payError = ref('')
 const paying = ref(false)
 const platforms = ref({})
 
 // 支付方式及其在“复核 + 购买”页显示的说明（文案参照 Steam 国区结账页）
-const payMethods = [
+const basePayMethods = [
   { id: 'wechat', name: '微信支付', button: '跳转至微信支付',
     notice: '微信支付的交易经由微信网站授权。点击下方按钮以打开新的网页浏览器并开始交易。',
     tips: ['通过微信网站使用微信应用扫描二维码来完成您的购买。请注意，您的微信帐户必须已绑定一张中国的银行发行的有效的银行卡，否则支付将遭拒绝。',
@@ -133,7 +135,19 @@ const payMethods = [
     tips: ['通过支付网关页面输入您的信用卡信息来完成您的购买。',
            '此过程可能长达五分钟。一旦您同意支付后，您将收到一封电子邮件收据确认您的购买。'] },
 ]
-const currentPay = computed(() => payMethods.find((p) => p.id === payMethod.value) || payMethods[0])
+const payMethods = computed(() => {
+  const bal = Number(store.user?.balance || 0)
+  const total = Number(order.value?.totalAmount || 0)
+  return [...basePayMethods, {
+    id: 'balance',
+    name: `钱包余额（可用 ${formatPrice(bal)}）`,
+    button: '使用钱包余额支付',
+    notice: bal >= total ? '本次购买将直接从您的钱包余额中扣款。' : '您的钱包余额不足，请更换支付方式，或接收好友赠送的数字礼物卡。',
+    tips: ['钱包余额来自您接收的数字礼物卡，可直接用于购买游戏。',
+           '若余额不足，可选择其他在线支付方式完成购买。'],
+  }]
+})
+const currentPay = computed(() => payMethods.value.find((p) => p.id === payMethod.value) || payMethods.value[0])
 
 const subtotal = computed(() => (order.value?.items || []).reduce((s, it) => s + Number(it.price || 0), 0))
 // Steam 点数：国区约每 ¥1 对应 14.94 点（¥99 → 1,479）
@@ -160,22 +174,28 @@ async function pay() {
   if (paying.value) return
   if (!agreed.value) { agreeError.value = true; return }
   paying.value = true
+  payError.value = ''
   try {
-    // 模拟跳转到支付网站并完成付款
+    // 模拟跳转到支付网站并完成付款（钱包余额支付无需跳转，但沿用统一交互）
     await new Promise((r) => setTimeout(r, 900))
     const res = await api.pay(order.value.id, payMethod.value)
     if (res.code === 200) {
       await store.fetchMe()
       router.replace(`/checkout/success/${order.value.id}`)
     } else {
-      alert(res.msg || '支付失败，请重试')
+      payError.value = res.msg || '支付失败，请重试'
     }
+  } catch (e) {
+    payError.value = (e && (e.msg || e.message)) || '网络异常，支付未完成，请稍后重试'
   } finally {
     paying.value = false
   }
 }
 
-onMounted(load)
+onMounted(() => {
+  load()
+  store.fetchMe()
+})
 </script>
 
 <style scoped>

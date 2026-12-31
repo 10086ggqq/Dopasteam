@@ -38,14 +38,18 @@
                   </div>
                 </div>
                 <div class="links">
-                  <a v-if="c.added" class="added" href="javascript:void(0)">已在愿望单</a>
-                  <a v-else href="javascript:void(0)" @click="addToWishlist(c)">添加</a>
+                  <router-link v-if="c.added" class="added" to="/wishlist" title="此项目已在您的愿望单中，点击查看愿望单">已在愿望单</router-link>
+                  <a v-else href="javascript:void(0)" title="添加至愿望单" @click="addToWishlist(c)">添加</a>
                   <span class="sep">|</span>
                   <a href="javascript:void(0)" @click="remove(c)">移除</a>
                 </div>
               </div>
               <div v-if="c.gift" class="gift-note">礼物购买暂未开放，结算时该商品将购买到您自己的帐户。</div>
             </div>
+          </div>
+          <div v-if="wishError" class="wish-error" role="alert">
+            <span>{{ wishError }}</span>
+            <button type="button" aria-label="关闭提示" @click="wishError = ''">✕</button>
           </div>
 
           <!-- 特卖集换式卡牌进度 -->
@@ -126,6 +130,7 @@ const items = ref([])
 const loading = ref(true)
 const recommended = ref([])
 const giftOpen = ref(null)
+const wishError = ref('')
 const region = ref('中国（大陆）(¥)')
 const itemsRef = ref(null)
 
@@ -165,8 +170,30 @@ function onDocClick(e) {
 }
 
 async function addToWishlist(c) {
-  const res = await api.wishlistAdd(c.game.id)
-  if (res.code === 200) { c.added = true; await store.fetchMe() } else alert(res.msg)
+  if (!c || c.added || c._wishPending) return
+  // 与 Steam 一致的乐观更新：先切换为已在愿望单并同步头部计数，失败再回滚
+  const oldCount = store.wishlistCount
+  c._wishPending = true
+  c.added = true
+  store.wishlistCount = oldCount + 1
+  wishError.value = ''
+  try {
+    const res = await api.wishlistAdd(c.game.id)
+    if (res && res.code === 200) {
+      api.wishlistCount().then((r) => {
+        if (r && r.code === 200 && typeof r.data === 'number') store.wishlistCount = r.data
+      }).catch(() => {})
+    } else {
+      throw new Error((res && res.msg) || '')
+    }
+  } catch (e) {
+    c.added = false
+    store.wishlistCount = oldCount
+    const reason = (e && (e.msg || e.message)) || ''
+    wishError.value = reason ? `更新愿望单出错：${reason}` : '更新愿望单出错：向您的愿望单添加内容时出错。请稍后再试。'
+  } finally {
+    c._wishPending = false
+  }
 }
 
 async function remove(c) {
@@ -246,7 +273,11 @@ onBeforeUnmount(() => document.removeEventListener('click', onDocClick))
 .links a { color: #a7bacc; }
 .links a:hover { color: #fff; text-decoration: underline; }
 .links .sep { color: #5a6a78; }
-.links .added, .links .added:hover { color: #8f98a0; text-decoration: none; cursor: default; }
+.links .added, .links .added:hover { color: #8f98a0; text-decoration: none; }
+.links a.added:hover { color: #fff !important; }
+.wish-error { margin-top: 14px; padding: 9px 12px; background: rgba(160, 52, 52, .25); border: 1px solid rgba(224, 98, 98, .45); border-radius: 2px; color: #f5b8b8; font-size: 12px; line-height: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wish-error button { border: 0; background: none; color: #f5b8b8; cursor: pointer; font-size: 12px; padding: 2px 4px; }
+.wish-error button:hover { color: #fff; }
 .gift-note { grid-column: 2 / -1; font-size: 11px; color: #ffb84d; margin-top: 6px; }
 
 /* 卡牌进度 */

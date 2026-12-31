@@ -4,6 +4,7 @@
     <template v-if="!langSub">
       <router-link class="popup-menu-item" to="/library" @click="$emit('close')">查看我的个人资料</router-link>
       <router-link class="popup-menu-item" to="/account/orders" @click="$emit('close')">帐户明细: <span class="account_name">{{ displayName }}</span></router-link>
+      <router-link class="popup-menu-item" to="/giftcards" @click="$emit('close')">我的礼物卡与钱包</router-link>
       <a class="popup-menu-item" href="javascript:void(0)" @click="$emit('close')">商店偏好</a>
       <a class="popup-menu-item" href="javascript:void(0)" @click="langSub = true">更改语言</a>
       <a class="popup-menu-item" href="javascript:void(0)" @click="$emit('logout')">退出帐户...</a>

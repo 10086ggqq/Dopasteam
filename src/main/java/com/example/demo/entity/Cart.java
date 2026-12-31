@@ -23,4 +23,7 @@ public class Cart {
     // 非数据库字段：关联的游戏信息
     @TableField(exist = false)
     private Game game;
+    // 非数据库字段：该商品是否已在当前用户的愿望单中
+    @TableField(exist = false)
+    private Boolean added;
 }

@@ -30,6 +30,7 @@ const userTable = `CREATE TABLE IF NOT EXISTS \`user\` (
   \`name\` VARCHAR(30) NULL,
   \`age\` INT NULL,
   \`email\` VARCHAR(50) NULL,
+  \`balance\` DECIMAL(10, 2) NOT NULL DEFAULT 0.00 COMMENT '钱包余额（元）',
   \`register_ip\` VARCHAR(64) NULL,
   \`register_device\` VARCHAR(64) NULL,
   \`create_time\` DATETIME NULL,

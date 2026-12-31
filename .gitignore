@@ -46,6 +46,9 @@ asset/
 !.env.example
 *.local
 
+# AI 助手本地工作记录与临时测试脚本（含本机路径、临时账号信息，不上传）
+.workbuddy/
+
 # ---------- 部署产物（体积大，不上传 Git） ----------
 deploy/out/
 

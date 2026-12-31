@@ -12,6 +12,7 @@ const routes = [
   { path: '/login', name: 'login', component: () => import('../pages/LoginPage.vue'), meta: { title: '登录' } },
   { path: '/register', name: 'register', component: () => import('../pages/RegisterPage.vue'), meta: { title: '创建账户' } },
   { path: '/wishlist', name: 'wishlist', component: () => import('../pages/WishlistPage.vue'), meta: { title: '愿望单', auth: true } },
+  { path: '/giftcards', name: 'giftcards', component: () => import('../pages/GiftCardPage.vue'), meta: { title: '礼物卡', auth: true } },
   { path: '/library', name: 'library', component: () => import('../pages/LibraryPage.vue'), meta: { title: '我的游戏库', auth: true } },
   { path: '/account/orders', name: 'orders', component: () => import('../pages/OrdersPage.vue'), meta: { title: '购买记录', auth: true } },
   { path: '/:pathMatch(.*)*', redirect: '/' },

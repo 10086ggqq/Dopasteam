@@ -48,6 +48,7 @@ public class UserController {
         user.setPassword(null);
         user.setRegisterIp(null);
         user.setRegisterDevice(null);
+        user.setBalance(null);
         userService.updateById(user);
         return  Result.success();
     }

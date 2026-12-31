@@ -16,6 +16,8 @@ public class Wishlist {
     private Long id;
     private Long userId;
     private Long gameId;
+    // 用户自定义排名（"您的排名" 排序与拖拽重排），数值越小越靠前
+    private Integer sortOrder;
     @TableField(value = "create_time", fill = FieldFill.INSERT)
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createTime;

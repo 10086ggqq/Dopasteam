@@ -60,9 +60,19 @@ export const api = {
   cartRemove: (gameId) => request.delete(`/cart/${gameId}`),
   cartClear: () => request.delete('/cart'),
   // 愿望单
-  wishlistList: () => request.get('/wishlist'),
+  wishlistList: (params) => request.get('/wishlist', { params }),
+  wishlistCount: () => request.get('/wishlist/count'),
   wishlistAdd: (gameId) => request.post(`/wishlist/${gameId}`),
   wishlistRemove: (gameId) => request.delete(`/wishlist/${gameId}`),
+  wishlistReorder: (gameIds) => request.put('/wishlist/rank', { gameIds }),
+  // 礼物卡（购买并赠送、接收进钱包余额）
+  giftCardOptions: () => request.get('/giftcard/options'),
+  giftCardRecipients: (keyword) => request.get('/giftcard/recipients', { params: { keyword } }),
+  giftCardCreate: (data) => request.post('/giftcard', data),
+  giftCardPay: (id, payMethod) => request.post(`/giftcard/${id}/pay`, { payMethod }),
+  giftCardList: (type) => request.get('/giftcard/mine', { params: { type } }),
+  giftCardAccept: (id) => request.post(`/giftcard/${id}/accept`),
+  giftCardReject: (id) => request.post(`/giftcard/${id}/reject`),
   // 订单
   checkout: (gameIds) => request.post('/order/checkout', gameIds && gameIds.length ? { gameIds } : {}),
   pay: (orderId, payMethod) => request.post(`/order/${orderId}/pay`, { payMethod }),

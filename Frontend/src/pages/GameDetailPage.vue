@@ -70,17 +70,61 @@
           <!-- 愿望单 / 关注 / 忽略 -->
           <div class="actions-row">
             <template v-if="!store.loggedIn">
-              <span class="muted">想要将此项目添加至您的愿望单、关注它或标记为已忽略。<router-link :to="{ path: '/login', query: { redirect: `/app/${game.id}` } }">请先登录</router-link></span>
+              <!-- 与 Steam app.html 未登录队列栏文案一致 -->
+              <p class="login-tip">想要将此项目添加至您的愿望单、关注它或标记为已忽略，请先<router-link :to="{ path: '/login', query: { redirect: `/app/${game.id}` } }">登录</router-link></p>
             </template>
             <template v-else>
-              <a v-if="game.inWishlist" class="btn btnv6_white_transparent btn_medium" href="javascript:void(0)" @click="toggleWishlist"><span>✓ 在愿望单中</span></a>
-              <a v-else class="btn btn_green_steamui btn_medium" href="javascript:void(0)" @click="toggleWishlist"><span>添加至愿望单</span></a>
+              <div ref="wishControlRef" class="wishlist-control">
+                <div class="wishlist-btns">
+                  <a
+                    class="btn btn_medium wishlist-main"
+                    :class="game.inWishlist ? 'btnv6_grey_black in-list' : 'btn_green_steamui'"
+                    href="javascript:void(0)"
+                    :title="game.inWishlist ? TTIP_REMOVE : TTIP_ADD"
+                    @click="onWishMainClick"
+                  >
+                    <span>
+                      <svg class="wl-star" viewBox="0 0 100 100" width="15" height="15" aria-hidden="true">
+                        <polygon
+                          stroke="currentColor"
+                          :fill="game.inWishlist ? 'currentColor' : 'none'"
+                          points="50 4.7 61.1 38.9 97.2 38.9 68 60.1 79.2 94.4 50 73.2 20.8 94.4 32 60.1 2.8 38.9 38.9 38.9 50 4.7"
+                          stroke-linejoin="round" stroke-width="5"
+                        />
+                      </svg>
+                      {{ game.inWishlist ? '在您的愿望单中' : '添加至愿望单' }}
+                    </span>
+                  </a>
+                  <button
+                    v-if="game.inWishlist"
+                    type="button"
+                    class="wishlist-caret"
+                    title="管理您的愿望单"
+                    aria-label="管理您的愿望单"
+                    aria-haspopup="menu"
+                    :aria-expanded="wishMenuOpen"
+                    @click.stop="wishMenuOpen = !wishMenuOpen"
+                  >
+                    <svg viewBox="0 0 12 12" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M5.81 6.36 8.51 3.66l1.18 1.18-3.88 3.88-3.88-3.88 1.18-1.18 2.7 2.7Z"/></svg>
+                  </button>
+                </div>
+                <!-- 与 Steam 管理愿望单下拉一致：管理愿望单 / 从愿望单中移除 -->
+                <div v-if="game.inWishlist && wishMenuOpen" class="wishlist-menu" role="menu" @click.stop>
+                  <a href="javascript:void(0)" role="menuitem" @click="goWishlist">管理您的愿望单</a>
+                  <a href="javascript:void(0)" role="menuitem" @click="removeWishFromMenu">从您的愿望单中移除</a>
+                </div>
+              </div>
               <a class="btn btnv6_grey_black btn_medium follow" href="javascript:void(0)" :class="{ on: followed }" @click="followed = !followed"><span>{{ followed ? '✓ 已关注' : '关注' }}</span></a>
               <a class="btn btnv6_grey_black btn_medium" href="javascript:void(0)" @click="ignore"><span>忽略</span></a>
             </template>
             <button class="share" type="button" aria-label="分享" @click="copyLink">
               <svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor"><path d="M8 1.5 5.5 4h1.8v5.5h1.4V4h1.8L8 1.5ZM3 6.5v7h10v-7h-1.5v5.5h-7V6.5H3Z"/></svg>
             </button>
+          </div>
+          <!-- Steam 失败提示区（替代原生 alert） -->
+          <div v-if="wishError" class="wishlist-error" role="alert">
+            <span>{{ wishError }}</span>
+            <button type="button" aria-label="关闭提示" @click="clearWishError">✕</button>
           </div>
 
           <!-- 关于这款游戏 -->
@@ -178,13 +222,17 @@
 </template>
 
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { api } from '../api'
 import { useUserStore } from '../stores/user'
 import { gameImg, splitCsv, formatCount, positivePercent } from '../utils/format'
 import PriceBlock from '../components/PriceBlock.vue'
 import PlatformIcons from '../components/PlatformIcons.vue'
+
+const TTIP_ADD = '添加至愿望单。在愿望单中的项目发行或特卖时会获得电子邮件通知。'
+const TTIP_REMOVE = '此项目已在您的愿望单中。在愿望单中的项目发行或特卖时会获得电子邮件通知。'
+const WISH_ERROR_DESC = '向您的愿望单添加内容时出错。请稍后再试。'
 
 const route = useRoute()
 const router = useRouter()
@@ -194,6 +242,11 @@ const error = ref('')
 const idx = ref(0)
 const followed = ref(false)
 const similar = ref([])
+const wishMenuOpen = ref(false)
+const wishError = ref('')
+const wishControlRef = ref(null)
+let wishSeq = 0
+let wishErrTimer = null
 
 const genres = computed(() => splitCsv(game.value?.genres))
 const tags = computed(() => splitCsv(game.value?.tags))
@@ -238,15 +291,74 @@ async function addToCart() {
   }
 }
 
-async function toggleWishlist() {
+// 与 Steam Xs/Ds 一致：点击主按钮切换加入/移出（bAllowRemove=true），乐观更新、失败回滚
+function onWishMainClick() {
   const g = game.value
-  const res = g.inWishlist ? await api.wishlistRemove(g.id) : await api.wishlistAdd(g.id)
-  if (res.code === 200) {
-    g.inWishlist = !g.inWishlist
-    await store.fetchMe()
-  } else {
-    alert(res.msg)
+  if (!g || !store.loggedIn) return
+  setWishlist(!g.inWishlist)
+}
+
+function removeWishFromMenu() {
+  setWishlist(false)
+}
+
+function goWishlist() {
+  wishMenuOpen.value = false
+  router.push('/wishlist')
+}
+
+function clearWishError() {
+  clearTimeout(wishErrTimer)
+  wishError.value = ''
+}
+
+function showWishError(msg) {
+  clearTimeout(wishErrTimer)
+  wishError.value = msg
+  wishErrTimer = setTimeout(() => { wishError.value = '' }, 6000)
+}
+
+async function setWishlist(target) {
+  const g = game.value
+  if (!g || !store.loggedIn) return
+  wishMenuOpen.value = false
+  if (!!g.inWishlist === target) return
+
+  const seq = ++wishSeq
+  const oldIn = !!g.inWishlist
+  const oldCount = store.wishlistCount
+  // Steam 乐观更新：先写入前端状态与头部愿望单计数，再发送请求
+  g.inWishlist = target
+  store.wishlistCount = Math.max(0, oldCount + (target ? 1 : -1))
+  clearWishError()
+
+  try {
+    const res = target ? await api.wishlistAdd(g.id) : await api.wishlistRemove(g.id)
+    if (res && res.code === 200) {
+      // 成功后用服务端计数静默校准头部数量（不阻塞交互，且不回滚已确认的页面切换）
+      api.wishlistCount().then((r) => {
+        if (seq === wishSeq && r && r.code === 200 && typeof r.data === 'number') store.wishlistCount = r.data
+      }).catch(() => {})
+      return
+    }
+    throw new Error((res && res.msg) || '')
+  } catch (e) {
+    // 请求非 200 或网络异常：回滚到 old_interest
+    if (seq !== wishSeq) return
+    g.inWishlist = oldIn
+    store.wishlistCount = oldCount
+    const reason = (e && (e.msg || e.message)) || ''
+    showWishError(reason && reason !== WISH_ERROR_DESC ? `更新愿望单出错：${reason}` : `更新愿望单出错：${WISH_ERROR_DESC}`)
   }
+}
+
+function onDocClick(e) {
+  if (!wishMenuOpen.value) return
+  const el = wishControlRef.value
+  if (el && !e.composedPath().includes(el)) wishMenuOpen.value = false
+}
+function onKeydown(e) {
+  if (e.key === 'Escape') wishMenuOpen.value = false
 }
 
 function ignore() {
@@ -257,8 +369,17 @@ async function copyLink() {
   try { await navigator.clipboard.writeText(window.location.href); alert('链接已复制到剪贴板') } catch (e) { alert(window.location.href) }
 }
 
-watch(() => route.params.id, (id) => { if (id) load(id) })
-onMounted(() => load(route.params.id))
+watch(() => route.params.id, (id) => { if (id) { wishMenuOpen.value = false; clearWishError(); load(id) } })
+onMounted(() => {
+  load(route.params.id)
+  document.addEventListener('click', onDocClick)
+  document.addEventListener('keydown', onKeydown)
+})
+onBeforeUnmount(() => {
+  clearTimeout(wishErrTimer)
+  document.removeEventListener('click', onDocClick)
+  document.removeEventListener('keydown', onKeydown)
+})
 </script>
 
 <style scoped>
@@ -310,8 +431,27 @@ onMounted(() => load(route.params.id))
 .owned > span { font-weight: 500; }
 
 .actions-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; background: rgba(0,0,0,.2); padding: 8px 10px; min-height: 50px; }
-.actions-row .muted { color: var(--text); font-size: 13px; }
+.actions-row .login-tip { color: #acb2b8; font-size: 13px; line-height: 20px; margin: 0; }
+.actions-row .login-tip a { color: #66c0f4; margin-left: 2px; }
+.actions-row .login-tip a:hover { color: #fff; text-decoration: underline; }
 .follow.on { background: rgba(103,193,245,.3); }
+
+/* Steam 愿望单按钮组：主按钮 + 管理下拉箭头 */
+.wishlist-control { position: relative; }
+.wishlist-btns { display: flex; align-items: stretch; gap: 3px; }
+.wishlist-main > span { display: inline-flex; align-items: center; gap: 7px; }
+.wishlist-main.in-list > span { background: rgba(255,255,255,.09); border: 1px solid rgba(255,255,255,.22); box-sizing: border-box; line-height: 28px; color: #fff; }
+.wishlist-main.in-list:hover > span { background: rgba(103,193,245,.2); border-color: rgba(103,193,245,.5); color: #fff; }
+.wl-star { flex: none; display: block; }
+.wishlist-caret { width: 30px; height: 32px; border: 0; border-radius: 2px; background: #212c3d; color: #66c0f4; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.wishlist-caret:hover, .wishlist-caret[aria-expanded="true"] { background: #66c0f4; color: #fff; }
+.wishlist-menu { position: absolute; left: 0; top: calc(100% + 6px); min-width: 210px; z-index: 30; background: #28384c; border: 1px solid #417a9b; box-shadow: 0 4px 14px rgba(0,0,0,.45); padding: 5px 0; border-radius: 2px; }
+.wishlist-menu a { display: block; padding: 8px 14px; font-size: 13px; line-height: 18px; color: #c6d4df; }
+.wishlist-menu a:hover { background: #66c0f4; color: #1b2838; }
+
+.wishlist-error { margin-top: 6px; padding: 9px 12px; background: rgba(160, 52, 52, .25); border: 1px solid rgba(224, 98, 98, .45); border-radius: 2px; color: #f5b8b8; font-size: 12px; line-height: 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wishlist-error button { border: 0; background: none; color: #f5b8b8; cursor: pointer; font-size: 12px; padding: 2px 4px; }
+.wishlist-error button:hover { color: #fff; }
 .share { margin-left: auto; width: 32px; height: 32px; border: 0; background: rgba(103,193,245,.2); color: #67c1f5; border-radius: 2px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
 .share:hover { background: #67c1f5; color: #fff; }
 

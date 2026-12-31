@@ -90,6 +90,10 @@
             </button>
           </form>
 
+          <router-link class="nav-wishlist nav-gift" to="/giftcards" title="购买和发送礼物卡">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.8" y="5.5" width="12.4" height="8.5" rx="1"/><path d="M8 5.5V14M1.8 8h12.4M8 5.5c-1.8 0-3-.8-3-2 0-.9.7-1.5 1.5-1.5 1 0 1.5 1.5 1.5 3.5Zm0 0c1.8 0 3-.8 3-2 0-.9-.7-1.5-1.5-1.5-1 0-1.5 1.5-1.5 3.5Z"/></svg>
+            <span class="label">礼物卡</span>
+          </router-link>
           <router-link v-if="store.loggedIn" class="nav-wishlist" to="/wishlist">
             <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m8 1.8 1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6Z"/></svg>
             <span class="label">愿望单</span>
@@ -164,6 +168,7 @@
           <svg viewBox="0 0 12 12" width="10" height="10" fill="currentColor"><path d="M5.81 6.36 8.51 3.66l1.18 1.18-3.88 3.88-3.88-3.88 1.18-1.18 2.7 2.7Z"/></svg>
         </button>
         <router-link v-if="store.loggedIn" class="m-link" to="/wishlist">愿望单</router-link>
+        <router-link v-if="store.loggedIn" class="m-link" to="/giftcards">礼物卡</router-link>
         <router-link v-if="store.loggedIn" class="m-link" to="/library">游戏库</router-link>
         <router-link v-if="!store.loggedIn" class="m-link" to="/register">创建帐户</router-link>
       </div>
@@ -201,6 +206,7 @@
             <router-link class="sheet-link" to="/cart">购物车 <span class="count">{{ store.cartCount }}</span></router-link>
             <router-link class="sheet-link" to="/library">我的游戏库</router-link>
             <router-link class="sheet-link" to="/account/orders">购买记录</router-link>
+            <router-link class="sheet-link" to="/giftcards">礼物卡与钱包</router-link>
             <a class="sheet-link" href="javascript:void(0)" @click="doLogout">退出帐户</a>
           </template>
           <div class="sheet-sep"></div>
@@ -342,7 +348,7 @@ const menus = computed(() => [
     { t: '本地合作', to: '/search?tag=本地合作' }, { t: '在线 PvP', to: '/search?tag=在线PvP' },
   ] },
   { label: '特别栏目', items: [
-    { t: '愿望单', to: '/wishlist' }, { t: '购物车', to: '/cart' }, { t: '我的游戏库', to: '/library' }, { t: '购买记录', to: '/account/orders' },
+    { t: '礼物卡', to: '/giftcards' }, { t: '愿望单', to: '/wishlist' }, { t: '购物车', to: '/cart' }, { t: '我的游戏库', to: '/library' }, { t: '购买记录', to: '/account/orders' },
   ] },
 ])
 
@@ -450,6 +456,7 @@ async function doLogout() {
 .nav-wishlist, .nav-cart { display: flex; align-items: center; gap: 6px; height: 34px; color: #fff; font-size: 13px; font-weight: 500;
   white-space: nowrap; text-shadow: 1px 1px 1px rgba(0,0,0,.5); }
 .nav-wishlist { padding: 0 6px; }
+.nav-gift { color: #67c1f5 !important; }
 .nav-wishlist:hover { color: #fff; }
 .nav-wishlist .count { color: #dfe3e6; }
 .nav-cart { padding: 0 14px; background: #1a9fff; border-radius: 2px; text-shadow: none; }
