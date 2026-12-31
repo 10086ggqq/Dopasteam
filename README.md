@@ -62,7 +62,6 @@ DopaSteam 把 Steam 商店的界面与购买流程完整搬到了自己的前后
 | Node.js | 18.0+（建议 20 LTS） |
 | Maven | 3.8+（也可直接用 IDE 运行） |
 
-<<<<<<< HEAD
 ### 1. 克隆项目
 
 ```bash
@@ -194,17 +193,3 @@ DopaSteam/
 5. 等待 Review，根据意见修改后合并
 
 > 提交前请确保 `mvn -Dmaven.test.skip=true package` 与 `cd Frontend && npm run build` 均可通过。
-=======
-## 启动步骤
-
-1. **MySQL**：在 `java2026` 库执行 `schema.sql`，再执行 `data.sql`（本机已执行过）。
-2. **Redis**：保持运行（`127.0.0.1:6379`，db 1）。
-3. **后端**：IDE 中运行 `DemoApplication`，或命令行 `mvn spring-boot:run`，地址 `http://localhost:8080/api`。
-4. **前端**：
-   ```bash
-   cd Frontend
-   npm install
-   npm run dev
-   ```
-   打开 http://127.0.0.1:5173 （开发服务器会把 `/api` 代理到后端 8080）。
->>>>>>> c40e68cc0f379e566738ab63d844cae15681356e
