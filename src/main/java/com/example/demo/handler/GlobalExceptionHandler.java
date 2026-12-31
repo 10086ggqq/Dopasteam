@@ -44,7 +44,8 @@ public class GlobalExceptionHandler {
      */
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public Result messageNotReadable(HttpMessageNotReadableException e){
-        log.warn("请求体解析失败: {}", e.getMessage());
+        // 不回显/记录解析器原始 message，其中可能截取到用户提交的密码、邮箱等原始输入片段
+        log.warn("请求体解析失败: {}", e.getClass().getSimpleName());
         return Result.error("请求体格式不正确，请提交合法 JSON");
     }
 
@@ -63,8 +64,19 @@ public class GlobalExceptionHandler {
             log.warn("触发器拦截：用户总数已达 200 上限");
             return Result.error("用户总数已达上限（最多 200 人），暂不支持新用户注册");
         }
-        log.error("数据库异常", e);
+        // MyBatis/JDBC 异常 message 通常附带完整 SQL 与绑定参数（密码哈希、邮箱、IP、设备指纹等），日志只记 SQLState/错误码
+        log.error("数据库异常: {}", sqlErrorSummary(e));
         return Result.error("数据操作失败，请检查输入后重试");
+    }
+
+    private String sqlErrorSummary(Throwable e) {
+        for (Throwable cur = e; cur != null; cur = cur.getCause()) {
+            if (cur instanceof java.sql.SQLException sqlEx) {
+                return sqlEx.getClass().getSimpleName()
+                        + "(SQLState=" + sqlEx.getSQLState() + ", errorCode=" + sqlEx.getErrorCode() + ")";
+            }
+        }
+        return e.getClass().getSimpleName();
     }
 
     /**

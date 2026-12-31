@@ -123,6 +123,34 @@
     <build>
         <plugins>
             <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-jar-plugin</artifactId>
+                <configuration>
+                    <!-- 只从最终 JAR 排除本地密码与环境文件；target/classes 仍保留它们供本地启动和测试使用 -->
+                    <excludes>
+                        <exclude>application-dev.yml</exclude>
+                        <exclude>application-local.yml</exclude>
+                        <exclude>.env</exclude>
+                        <exclude>.env.*</exclude>
+                        <exclude>*.env</exclude>
+                    </excludes>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <!-- JDK 23+ 默认不再自动执行 classpath 上的注解处理器，显式声明 Lombok 以保证命令行构建一致 -->
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>org.projectlombok</groupId>
+                            <artifactId>lombok</artifactId>
+                            <version>${lombok.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>

@@ -6,6 +6,7 @@
 # ---------- 隐私与敏感文件（务必保持忽略） ----------
 # 本地开发配置：包含真实数据库密码（仓库里提供 application-dev.example.yml 模板）
 src/main/resources/application-dev.yml
+src/main/resources/application-local.yml
 # 安全测试与整改报告：包含系统安全措施与已知弱点分析，公开部署后不宜公开
 SECURITY_REPORT.md
 # 安全测试原始数据（内部测试账号名、测试路径、服务器信息）
@@ -41,6 +42,8 @@ asset/
 # 以后如需放数据库密码等敏感配置，一律用 .env 文件并保持忽略
 .env
 .env.*
+*.env
+!.env.example
 *.local
 
 # ---------- 部署产物（体积大，不上传 Git） ----------

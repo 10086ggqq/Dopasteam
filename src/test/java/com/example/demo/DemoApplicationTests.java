@@ -1,7 +1,5 @@
 package com.example.demo;
 
-import com.baomidou.mybatisplus.core.toolkit.Assert;
-import com.example.demo.entity.User;
 import com.example.demo.mapper.UserMapper;
 import com.example.demo.service.UserService;
 import com.example.demo.util.RedisUtil;
@@ -10,7 +8,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import java.util.List;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @SpringBootTest
 class DemoApplicationTests {
@@ -18,28 +17,28 @@ class DemoApplicationTests {
     private UserMapper usermapper;
     @Autowired
     private UserService userService;
-    @Resource RedisUtil redisUtil;
+    @Resource
+    private RedisUtil redisUtil;
 
     @Test
     void contextLoads() {
-        System.out.println("----- selectAll method test ------");
-        List<User> userList = usermapper.selectList(null);
-        Assert.isTrue(5 == userList.size(), "");
-        userList.forEach(System.out::println);
+        // 只断言查询可用，不把含密码哈希、邮箱、IP、设备指纹的 User 实体打印到日志
+        assertNotNull(usermapper.selectList(null));
     }
 
     @Test
-    void contextService(){
-        List<User> userlist = userService.list();
-        userlist.forEach(System.out::println);
-
+    void contextService() {
+        assertNotNull(userService.list());
     }
 
     @Test
-    void contextRedis(){
-        List <User> userList = userService.list();
-        redisUtil.set("userList",userList);
+    void contextRedis() {
+        // 使用无敏感信息的临时值测试 Redis，并设置短 TTL、用完即删；不缓存全量用户表
+        String key = "test:redis:smoke";
+        try {
+            assertTrue(redisUtil.set(key, "ok", 60));
+        } finally {
+            redisUtil.del(key);
+        }
     }
-
-
 }

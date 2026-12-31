@@ -8,8 +8,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
+import { fileURLToPath } from 'node:url'
 
-const root = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '..')
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const TAR = process.platform === 'win32' ? 'tar.exe' : 'tar'
 const sqlDir = path.join(root, 'src/main/resources/sql')
 const schema = fs.readFileSync(path.join(sqlDir, 'schema.sql'), 'utf8')
 const data = fs.readFileSync(path.join(sqlDir, 'data.sql'), 'utf8')
@@ -54,7 +56,13 @@ fs.mkdirSync(pkgDir, { recursive: true })
 // 1. 后端 jar
 const targetDir = path.join(root, 'target')
 const jar = fs.readdirSync(targetDir).find((f) => f.startsWith('demo-') && f.endsWith('.jar') && !f.endsWith('.original'))
-if (!jar) throw new Error('target 下未找到 jar 包，请先执行 mvn package')
+if (!jar) throw new Error('target 下未找到 jar 包，请先执行 mvn clean package')
+const jarBuf = fs.readFileSync(path.join(targetDir, jar))
+for (const forbidden of ['application-dev.yml', 'application-local.yml', '.env']) {
+  if (jarBuf.includes(Buffer.from(forbidden, 'utf8'))) {
+    throw new Error(`JAR 内检出敏感本地文件 ${forbidden}，请先执行 mvn clean package 后再打包（不要复用旧 target 产物）`)
+  }
+}
 fs.copyFileSync(path.join(targetDir, jar), path.join(pkgDir, 'demo.jar'))
 
 // 2. 前端 dist
@@ -63,7 +71,9 @@ fs.cpSync(path.join(root, 'Frontend/dist'), path.join(pkgDir, 'dist'), { recursi
 // 3. deploy 配置脚本（不含 out 自身与打包脚本；.sh 强制转换为 LF 换行）
 for (const f of fs.readdirSync(deployDir)) {
   const full = path.join(deployDir, f)
-  if (fs.statSync(full).isFile() && f !== 'build-package.mjs' && f !== 'README-DEPLOY.md') {
+  // 排除本地真实环境变量文件（如 dopasteam.env、.env），仅允许 *.example 模板
+  const isEnvFile = (f.endsWith('.env') || f.startsWith('.env.') || f === '.env') && !f.endsWith('.example')
+  if (fs.statSync(full).isFile() && f !== 'build-package.mjs' && f !== 'README-DEPLOY.md' && !isEnvFile) {
     const dest = path.join(pkgDir, f)
     if (f.endsWith('.sh')) {
       fs.writeFileSync(dest, fs.readFileSync(full, 'utf8').replace(/\r\n/g, '\n'), 'utf8')
@@ -77,7 +87,8 @@ const zipPath = path.join(outDir, 'dopasteam-deploy.tar.gz')
 fs.rmSync(zipPath, { force: true })
 fs.rmSync(path.join(outDir, 'dopasteam-deploy.zip'), { force: true })
 // 用 tar.gz：Linux 服务器自带 tar，无需额外安装 unzip
-execFileSync('tar.exe', ['-czf', zipPath, '-C', pkgDir, '.'], { stdio: 'inherit' })
+// 输出文件名使用相对路径并指定 cwd，避免 GNU tar 把盘符冒号误认为远程主机名
+execFileSync(TAR, ['-czf', path.basename(zipPath), '-C', pkgDir, '.'], { cwd: outDir, stdio: 'inherit' })
 const sizeMB = (fs.statSync(zipPath).size / 1024 / 1024).toFixed(2)
 console.log(`部署包已生成: ${zipPath} (${sizeMB} MB，不含 asset 图片目录，图片单独上传 asset.tar.gz)`)
 
@@ -87,7 +98,7 @@ if (fs.existsSync(assetDir)) {
   const assetTar = path.join(outDir, 'asset.tar.gz')
   if (!fs.existsSync(assetTar) || fs.statSync(assetTar).mtimeMs < fs.statSync(assetDir).mtimeMs) {
     console.log('正在打包 asset.tar.gz（约 190MB，jpg 本身已压缩，耗时约 15 秒）...')
-    execFileSync('tar.exe', ['-czf', assetTar, '-C', assetDir, '.'], { stdio: 'inherit' })
+    execFileSync(TAR, ['-czf', path.basename(assetTar), '-C', assetDir, '.'], { cwd: outDir, stdio: 'inherit' })
   }
   console.log(`图片资产包: ${assetTar} (${(fs.statSync(assetTar).size / 1024 / 1024).toFixed(2)} MB)`)
 }

@@ -8,10 +8,9 @@ const MYSQL = fs.existsSync('C:/Program Files/MySQL/MySQL Server 8.0/bin/mysql.e
   : 'mysql'
 
 function sql(q) {
-  // 数据库密码通过环境变量 MYSQL_PWD 提供，避免真实密码硬编码进代码仓库
-  const pwd = process.env.MYSQL_PWD
-  if (!pwd) throw new Error('请先设置环境变量 MYSQL_PWD（本地数据库密码），例如: set MYSQL_PWD=<你的密码>')
-  return execFileSync(MYSQL, ['-uroot', '-p' + pwd, '--default-character-set=utf8mb4', '-N', '-B', 'java2026', '-e', q], { encoding: 'utf8' }).trim()
+  // mysql 客户端会自动读取环境变量 MYSQL_PWD；不要把密码放进 -p 参数，避免暴露在进程列表和报错堆栈中
+  if (!process.env.MYSQL_PWD) throw new Error('请先设置环境变量 MYSQL_PWD（本地数据库密码），例如: set "MYSQL_PWD=<你的密码>"')
+  return execFileSync(MYSQL, ['-uroot', '--default-character-set=utf8mb4', '-N', '-B', 'java2026', '-e', q], { encoding: 'utf8' }).trim()
 }
 
 async function call(method, path, { token, body } = {}) {
